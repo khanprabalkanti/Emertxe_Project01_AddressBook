@@ -7,7 +7,17 @@
 
 void listContacts(AddressBook *addressBook, int sortCriteria)
 {
-	// Sort contacts based on the chosen criteria
+	if (addressBook->contactCount == 0)
+	{
+		printf("No contact has stored yet!\n");
+		return;
+	}
+	printf("-----------------\n");
+	for (int i = 0; i < addressBook->contactCount; i++)
+	{
+		printf("%d. %s\t%s\t%s\n", i + 1, addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);
+	}
+	printf("-----------------------------------------------\n");
 }
 
 void initialize(AddressBook *addressBook)
@@ -24,26 +34,32 @@ void saveAndExit(AddressBook *addressBook)
 	saveContactsToFile(addressBook); // Save contacts to file
 	exit(EXIT_SUCCESS);				 // Exit the program
 }
+/* ================================================= */
 
-void createContact(AddressBook *addressBook)
+/*
+ *
+ * CREATE CONTACT
+ *
+ */
+
+//  VALIDATION FUNCTION
+int validate(AddressBook *addressBook, int attempts, char *str, int size, int n, int contact_idx)
 {
-	int contact_index = addressBook->contactCount;
-	/*
-	 * NAME VALIDATION
-	 */
+	do
 	{
-		int attempts = 2;
-		char temp_str[50];
-		do
-		{
+		if (n == 1)
 			printf("Enter Name: ");
-			// scanf(" %49[^\n]", temp_str);
-			readLine(temp_str, sizeof(temp_str));
-			int i = 0, valid = 0;
-			while (temp_str[i])
+		else if (n == 2)
+			printf("Enter Contact Number: ");
+		else if (n == 3)
+			printf("Enter Email-ID: ");
+		readLine(str, size);
+		int i = 0, valid = 0;
+		if (n == 1)
+		{
+			while (str[i])
 			{
-				/*!isalpha(temp_str[i]) == ((temp_str[i] < 'a' || temp_str[i] > 'z') && (temp_str[i] < 'A' || temp_str[i] > 'Z'))*/
-				if (!isalpha(temp_str[i]) && (temp_str[i] != '_') && (temp_str[i] != ' '))
+				if (!isalpha((unsigned char)str[i]) && (str[i] != '_') && (str[i] != ' '))
 				{
 					valid = 1;
 					break;
@@ -62,55 +78,14 @@ void createContact(AddressBook *addressBook)
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
-			else
-				break;
-
-		} while (attempts-- != 0);
-		// 	if Maximum attempts reached this will terminate the program with return;
-		if (attempts < 0)
-			return;
-
-		int j = 0, k = 0;
-		// 	remove initial spaces and underscore
-		while (temp_str[j])
-		{
-			if (isalpha(temp_str[j]))
-				break;
-			j++;
+			return 1;
 		}
-
-		// if maximum contact
-		if (addressBook->contactCount >= MAX_CONTACTS)
+		else if (n == 2)
 		{
-			printf("Address Book is full!\n");
-			return;
-		}
-		// 	store if first char is alphabet
-		while (temp_str[j])
-		{
-			addressBook->contacts[contact_index].name[k++] = temp_str[j++];
-		}
-		addressBook->contacts[contact_index].name[k] = '\0';
-		printf("%s\n", addressBook->contacts[addressBook->contactCount].name);
-	}
-
-	/*
-	 * NUMBER VALIDATION
-	 */
-	{
-		int attempts = 4;
-		char temp_num[20];
-		do
-		{
-			printf("Enter Contact Number: ");
-			// scanf(" %19[^\n]", temp_num);
-			readLine(temp_num, sizeof(temp_num));
-			int i = 0, valid = 0;
-
 			// Validate number
-			while (temp_num[i])
+			while (str[i])
 			{
-				if (!isdigit(temp_num[i]))
+				if (!isdigit((unsigned char)str[i]))
 				{
 					valid = 1;
 					break;
@@ -125,39 +100,21 @@ void createContact(AddressBook *addressBook)
 				continue;
 			}
 			// If number not containts 10 digits reattempts
-			else if (i < 10)
+			else if (i != 10)
 			{
-				printf("Contact Number contains atleast 10 Digits!\n");
+				printf("Contact Number contains 10 Digits!\n");
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
-			else if (temp_num[0] < '6' || temp_num[0] > '9')
+			else if (str[0] < '6' || str[0] > '9')
 			{
 				printf("Not a valid Number!\nValid Number should start with 6 to 9 digit\n");
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
 
-			// duplicate number check
-			int duplicate = 0;
-			int len = strlen(temp_num);
-			for (int i = 0; i < addressBook->contactCount; i++)
-			{
-				int is_unique = 0;
-				for (int j = 0; j < len; j++)
-				{
-					if (addressBook->contacts[i].phone[j] == temp_num[j])
-					{
-						is_unique++;
-					}
-				}
-				if (is_unique == strlen(addressBook->contacts[i].phone))
-				{
-					duplicate = 1;
-					break;
-				}
-			}
-			if (duplicate)
+			// if duplicate number found reattempt
+			if (is_unique(str, addressBook, 1, contact_idx))
 			{
 				printf("\n---------------------\n");
 				printf("Duplicate number found!\nNumber should be unique!\n");
@@ -167,40 +124,16 @@ void createContact(AddressBook *addressBook)
 				continue;
 			}
 
-			break; // If all validation correct break the loop
-
-		} while (attempts-- != 0);
-		// If maximum attempts reached then return to main menu
-		if (attempts < 0)
-			return;
-
-		int j = 0;
-		while (temp_num[j])
-		{
-			addressBook->contacts[contact_index].phone[j] = temp_num[j];
-			j++;
+			return 1; // If all validation correct break the loop
 		}
-		addressBook->contacts[contact_index].phone[j] = '\0';
-		printf("%s\n", addressBook->contacts[addressBook->contactCount].phone);
-	}
 
-	/*
-	 * EMAIL VALIDATION
-	 */
-	{
-		int attempts = 4;
-		char temp_email[50];
-
-		do
+		if (n == 3)
 		{
-			printf("Enter Email-ID: ");
-			readLine(temp_email, sizeof(temp_email));
-
 			// Validate email
-			int i = 0, valid = 0;
-			while (temp_email[i])
+			// int i = 0, valid = 0;
+			while (str[i])
 			{
-				if (!isalnum(temp_email[i]) && (temp_email[i] != '.') && (temp_email[i] != '@'))
+				if (!isalnum((unsigned char)str[i]) && (str[i] != '.') && (str[i] != '@'))
 				{
 					valid = 1;
 					break;
@@ -210,21 +143,28 @@ void createContact(AddressBook *addressBook)
 			// if user inputs other characters instead alpha numeric, dot(.) and '@', reattempt
 			if (valid)
 			{
-				printf("'%c' is not allowed!\n", temp_email[i]);
+				printf("'%c' is not allowed!\n", str[i]);
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
 			// if user inputs less the 3 character, reattempt
 			else if (i < 3)
 			{
-				printf("Name contains atleast 3 characters!\n");
+				printf("Email contains atleast 3 characters!\n");
+				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
+				continue;
+			}
+			/* if user inputs dot(.) and '@' at first of the email, reattempt */
+			if (str[0] == '.' || str[0] == '@')
+			{
+				printf("'%c' can not be appeared at first!\n", str[0]);
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
 			/* if user inputs dot(.) and '@' at the last of the email, reattempt */
-			if ((temp_email[i - 1] == '.') || temp_email[i - 1] == '@')
+			else if ((str[i - 1] == '.') || str[i - 1] == '@')
 			{
-				printf("'%c' can not be appeared at the last!\n", temp_email[i]);
+				printf("'%c' can not be appeared at the last!\n", str[i - 1]);
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
@@ -232,14 +172,14 @@ void createContact(AddressBook *addressBook)
 			i = 0;
 			int count_dot = 0, last_idx_dot;
 			int count_at = 0, last_idx_at;
-			while (temp_email[i])
+			while (str[i])
 			{
-				if (temp_email[i] == '.')
+				if (str[i] == '.')
 				{
 					count_dot++;
 					last_idx_dot = i;
 				}
-				else if (temp_email[i] == '@')
+				else if (str[i] == '@')
 				{
 					count_at++;
 					last_idx_at = i;
@@ -268,34 +208,23 @@ void createContact(AddressBook *addressBook)
 				continue;
 			}
 			/* if '@' just before the dot(.) without any char(like @gmail.com) */
-			if (last_idx_at + 1 == last_idx_dot)
+			if (str[last_idx_at + 1] == '.' || str[last_idx_at - 1] == '.' || strstr(str, "..") != NULL)
 			{
-				printf("Dot(.) can not be appeared just after the '@'!\nType like - @gmail.com\n");
+				printf("Dot(.) can not be appeared just after and before the '@'!\nType like - abc@gmail.com\n");
 				attempts ? printf("Attempts remaining %d\n", attempts) : printf("Maximum attempts reached!\n");
 				continue;
 			}
 
-			// duplicate email check
-			int duplicate = 0;
-			int len = strlen(temp_email);
-			for (int i = 0; i < addressBook->contactCount; i++)
+			// if uppercase do lowercase
+			if(isupper(str))
 			{
-				int is_unique = 0;
-				for (int j = 0; j < len; j++)
-				{
-					if (addressBook->contacts[i].email[j] == temp_email[j])
-					{
-						is_unique++;
-					}
-				}
-				if (is_unique == strlen(addressBook->contacts[i].email))
-				{
-					duplicate = 1;
-					break;
-				}
+				tolower(str);
 			}
-			if (duplicate)
+
+			// duplication email check
+			if (is_unique(str, addressBook, 2, contact_idx))
 			{
+
 				printf("\n---------------------\n");
 				printf("Duplicate email found!\nEmail should be unique!\n");
 				printf("----------------------\n");
@@ -304,26 +233,110 @@ void createContact(AddressBook *addressBook)
 				continue;
 			}
 
-			break; // if all validations are correct then break the look and go ahead for the next step
-
-		} while (attempts-- != 0);
-
-		// if all attempts reached, terminate the program, go to the main menu
-		if (attempts < 0)
-			return;
-
-		int i = 0;
-		while (temp_email[i])
-		{
-			addressBook->contacts[contact_index].email[i] = temp_email[i];
-			i++;
+			return 1; // if all validations are correct then break the look and go ahead for the next step
 		}
-		addressBook->contacts[contact_index].email[i] = '\0';
-		printf("%s\n", addressBook->contacts[contact_index].email);
-	}
-	contact_index++;
-	addressBook->contactCount = contact_index;
+	} while (attempts-- != 0);
+	return 0;
 }
+
+int validation_call(AddressBook *addressBook, int name, int num, int email, int contact_idx)
+{
+	char temp_name[50];
+	char temp_num[20];
+	char temp_email[50];
+	int name_attempts = 2;
+	int email_attempts = 4;
+	int num_attempts = 4;
+	/*
+	 * NAME VALIDATION
+	 */
+	if (name && !validate(addressBook, name_attempts, temp_name, sizeof(temp_name), 1, contact_idx))
+		return 0;
+
+	/*
+	 * NUMBER VALIDATION
+	 */
+	if (num && !validate(addressBook, num_attempts, temp_num, sizeof(temp_num), 2, contact_idx))
+		return 0;
+
+	/*
+	 * EMAIL VALIDATION
+	 */
+	if (email && !validate(addressBook, email_attempts, temp_email, sizeof(temp_email), 3, contact_idx))
+		return 0;
+
+	// call storevalid(), to store valid name
+	if (name)
+		store_valid(addressBook, 1, temp_name, contact_idx);
+
+	// call storevalid(), to store valid phone
+	if (num)
+		store_valid(addressBook, 2, temp_num, contact_idx);
+
+	// call storevalid(), to store valid email
+	if (email)
+		store_valid(addressBook, 3, temp_email, contact_idx);
+
+	return 1;
+}
+
+void createContact(AddressBook *addressBook, int name, int num, int email, int contact_idx)
+{
+	// if maximum contact
+	if (addressBook->contactCount >= MAX_CONTACTS)
+	{
+		printf("Address Book is full!\n");
+		return;
+	}
+	if (validation_call(addressBook, name, num, email, contact_idx))
+	{
+		addressBook->contactCount++;
+		printf("Contact stored successfully!\n");
+	}
+}
+// store valid name, number, email
+void store_valid(AddressBook *addressBook, int n, char *str, int contact_idx)
+{
+	int j = 0;
+	while (str[j])
+	{
+		// 1 is for name
+		if (n == 1)
+			addressBook->contacts[contact_idx].name[j] = str[j];
+		// 2 for phone number
+		else if (n == 2)
+			addressBook->contacts[contact_idx].phone[j] = str[j];
+		// 3 for email
+		else if (n == 3)
+			addressBook->contacts[contact_idx].email[j] = str[j];
+		j++;
+	}
+	if (n == 1)
+		addressBook->contacts[contact_idx].name[j] = '\0';
+	else if (n == 2)
+		addressBook->contacts[contact_idx].phone[j] = '\0';
+	else if (n == 3)
+		addressBook->contacts[contact_idx].email[j] = '\0';
+}
+
+// duplication check
+int is_unique(char str[], AddressBook *addressBook, int field, int contact_idx)
+{
+
+	for (int i = 0; i < addressBook->contactCount; i++)
+	{
+		// if check i = 2 and contact_idx 2, then skip check
+		if (i == contact_idx)
+			continue;
+		else if (field == 1 && strcmp(addressBook->contacts[i].phone, str) == 0)
+			return 1;
+		else if (field == 2 && strcasecmp(addressBook->contacts[i].email, str) == 0)
+			return 1;
+	}
+	return 0;
+}
+
+/* ================================================================ */
 
 /*
  *
@@ -333,15 +346,16 @@ void createContact(AddressBook *addressBook)
 /*
  * printf found contacts
  */
-void print_found_contact(int found_contact[], int found_count, AddressBook *addressBook)
+void print_found_contact(int found_contact[], int *found_count, AddressBook *addressBook)
 {
-	if (found_count)
+	if (*found_count)
 	{
 		printf("-----------------\n");
-		found_count == 1 ? printf("%d contact found\n", found_count) : printf("%d contacts found\n", found_count);
+		*found_count == 1 ? printf("%d contact found\n", *found_count) : printf("%d contacts found\n", *found_count);
 		printf("-----------------\n");
 		for (int i = 0; i < addressBook->contactCount; i++)
 		{
+			// found_contact[] is a MAX_CONTACT size array with 0 initialized, if element is 1 then print
 			if (found_contact[i])
 			{
 				printf("%d. %s\t%s\t%s\n", i + 1, addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);
@@ -360,14 +374,21 @@ void print_found_contact(int found_contact[], int found_count, AddressBook *addr
 /*
  * SEARCH OPERATION
  */
-void search(AddressBook *addressBook, int n)
+int search(AddressBook *addressBook, int n, int *contact_idx)
 {
 	char str[50];
-	printf("Type: ");
+	if (n == 1)
+		printf("Type Name: ");
+	else if (n == 2)
+		printf("Type Number: ");
+	else if (n == 3)
+		printf("Type Email: ");
+
 	readLine(str, sizeof(str));
-	int found_count = 0;
+
+	int found_count = 0, j;
 	int found_contact[MAX_CONTACTS] = {0};
-	for (int j = 0; j < addressBook->contactCount; j++)
+	for (j = 0; j < addressBook->contactCount; j++)
 	{
 		int ret = -1;
 		if (n == 1)
@@ -384,16 +405,29 @@ void search(AddressBook *addressBook, int n)
 			// printf("%d\n", found_count);
 		}
 	}
-	print_found_contact(found_contact, found_count, addressBook);
+	if (found_count == 1 && contact_idx != NULL) //if only one contact found the pass the reference of contact index
+	{
+		for (int i = 0; i < addressBook->contactCount; i++)
+		{
+			if (found_contact[i])
+			{
+				*contact_idx = i; 
+				break;
+			}
+		}
+	}
+	// print found contacts
+	print_found_contact(found_contact, &found_count, addressBook);
+	return found_count;
 }
 
-void searchContact(AddressBook *addressBook)
+int searchContact(AddressBook *addressBook, int *contact_idx)
 {
-	int choice = 0;
+	int choice = 0, ret = 0;
 	if (addressBook->contactCount == 0)
 	{
 		printf("\nNo contact has stored yet!\n");
-		return;
+		return ret;
 	}
 	do
 	{
@@ -408,15 +442,15 @@ void searchContact(AddressBook *addressBook)
 		{
 			choice = 0;
 		}
-		while (getchar() != '\n')
-			;
+		while (getchar() != '\n'); // ignore extra characters
 		printf("-----------------\n");
 		switch (choice)
 		{
 		case 1:
 		case 2:
 		case 3:
-			search(addressBook, choice);
+			if (ret = search(addressBook, choice, contact_idx))
+				return ret;
 			break;
 		case 4:
 			printf("Back to the menu\n");
@@ -426,17 +460,163 @@ void searchContact(AddressBook *addressBook)
 			break;
 		}
 	} while (choice != 4);
+	return ret;
 }
-
+/* ======================================================== */
+/* 
+ *
+ * EDIT CONTACT
+ * 
+ */
+void single_contact_edit(AddressBook *addressBook, int *choice, int contact_idx)
+{
+	printf("-----------------\n");
+	printf("1. Edit name\n");
+	printf("2. Edit contact\n");
+	printf("3. Edit email\n");
+	printf("4. Back\n");
+	printf("-----------------\n");
+	printf("Enter your choice: ");
+	if (scanf("%d", choice) != 1)
+	{
+		*choice = 0;
+	}
+	while (getchar() != '\n')
+		;
+	printf("-----------------\n");
+	switch (*choice)
+	{
+	case 1:
+		validation_call(addressBook, 1, 0, 0, contact_idx);
+		break;
+	case 2:
+		validation_call(addressBook, 0, 1, 0, contact_idx);
+		break;
+	case 3:
+		validation_call(addressBook, 0, 0, 1, contact_idx);
+		// search(addressBook, choice);
+		break;
+	case 4:
+		printf("Back to the menu\n");
+		break;
+	default:
+		printf("Invalid option! Try again!\n");
+		break;
+	}
+}
 void editContact(AddressBook *addressBook)
 {
-	/* Define the logic for Editcontact */
+	if (addressBook->contactCount == 0)
+	{
+		printf("\nNo contact has stored yet!\nCreate contact first!\n");
+		return;
+	}
+	int choice = 0, contact_idx = 0;
+	
+	int ret = searchContact(addressBook, &contact_idx);
+	if (ret == 0)
+	{
+		return;
+	}
+	do
+	{
+		if (ret == 1)
+		// if only one contact is there then pass collected contact_idx
+			single_contact_edit(addressBook, &choice, contact_idx);
+		else if (ret > 1)
+		{
+			printf("Enter Index No: ");
+			if (scanf("%d", &contact_idx) != 1 || contact_idx < 1)
+			{
+				printf("Wrong Index!!!\n");
+				return;
+			}
+			single_contact_edit(addressBook, &choice, contact_idx - 1);
+			return;
+		}
+
+	} while (choice != 4);
 }
 
+/*
+ *
+ * DELETE CONTACT
+ *
+ */
+
+void single_contact_delete(AddressBook *addressBook, int contact_idx)
+{
+	for (int i = contact_idx; i < addressBook->contactCount - 1; i++)
+	{
+		// deleting indexed data by left shift
+		strcpy(addressBook->contacts[i].name, addressBook->contacts[i + 1].name);
+		strcpy(addressBook->contacts[i].email, addressBook->contacts[i + 1].email);
+		strcpy(addressBook->contacts[i].phone, addressBook->contacts[i + 1].phone);
+	}
+	// deleting one last element after left shift
+	addressBook->contactCount--;
+}
+// delete confirmation
+void delete_confirmation(AddressBook *addressBook, int contact_idx)
+{
+	printf("Press Enter to Delete the Contact...\n");
+	getchar();
+	if (getchar() == '\n')
+	{
+		printf("Are You Sure? Type... Y/N\n");
+		char ch = getchar();
+		tolower(ch);
+		if (ch == 'y')
+		{
+			// Delete contact
+			// store index in deleted_index[]
+			printf("Contact has Deleted Successfully\n");
+			single_contact_delete(addressBook, contact_idx);
+			return;
+		}
+		else
+		{
+			printf("Contact has not deleted!\n");
+			return;
+		}
+	}
+}
 void deleteContact(AddressBook *addressBook)
 {
-	/* Define the logic for deletecontact */
+	// if any data is not there
+	if (addressBook->contactCount == 0)
+	{
+		printf("\nNo contact has stored yet!\nCreate contact first!\n");
+		return;
+	}
+	int choice = 0, contact_idx = 0;
+	int ret = searchContact(addressBook, &contact_idx);
+	if (ret == 0)
+	{
+		printf("No match found!\n");
+		return;
+	}
+	// if only one contact found then execute the below
+	if (ret == 1)
+	{
+		printf("Press Enter to Delete the Contact...\n");
+		delete_confirmation(addressBook, contact_idx);
+	}
+
+	// if more than one contact found the execute the below
+	else if (ret > 1)
+	{
+		printf("Enter Index No: ");
+		if (scanf("%d", &contact_idx) != 1 || contact_idx < 1 || contact_idx > addressBook->contactCount)
+		{
+			printf("Wrong Index!!!\n");
+			return;
+		}
+		delete_confirmation(addressBook, contact_idx - 1);
+	}
 }
+
+/* =============================================================== */
 
 /*Read line using getchar()*/
 void readLine(char *str, int size)
@@ -445,9 +625,12 @@ void readLine(char *str, int size)
 	char ch;
 	while (((ch = getchar()) != '\n') && (ch != EOF))
 	{
-		if ((i < size - 1) && ch == ' ' && str[i - 1] == ' ')
+		if (ch == ' ' && (i == 0 || str[i - 1] == ' '))
 			continue;
-		str[i++] = ch;
+		if (i < size - 1)
+			str[i++] = ch;
 	}
+	if (i > 0 && str[i - 1] == ' ')
+		i--;
 	str[i] = '\0';
 }

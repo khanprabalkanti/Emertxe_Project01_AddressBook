@@ -23,10 +23,10 @@ int main() {
         while(getchar() != '\n');
         switch (choice) {
             case 1:
-                createContact(&addressBook);
+                createContact(&addressBook, 1, 1, 1, addressBook.contactCount);
                 break;
             case 2:
-                searchContact(&addressBook);
+                searchContact(&addressBook, NULL);
                 break;
             case 3:
                 editContact(&addressBook);
@@ -35,7 +35,7 @@ int main() {
                 deleteContact(&addressBook);
                 break;
             case 5:
-                // listContacts(&addressBook);
+                listContacts(&addressBook, 1);
                 break;
             case 6:
                 printf("Saving and Exiting...\n");
